@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sofia Mauri</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8eaec;--ink:#17191b;--panel:#f6f7f8;--back:#17191b;--backink:#e8eaec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141618;--ink:#e8eaec;--panel:#1e2124;--back:#e8eaec;--backink:#141618;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141618;--ink:#e8eaec;--panel:#1e2124;--back:#e8eaec;--backink:#141618;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Syne Mono","Courier New",Courier,monospace;overflow:hidden}
+header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:baseline;padding:calc(18px + env(safe-area-inset-top,0px)) 24px 18px;pointer-events:none;mix-blend-mode:difference;color:#fff}
+header *{pointer-events:auto}
+.name{all:unset;pointer-events:auto;cursor:pointer;font-weight:800;font-size:clamp(22px,3.2vw,40px);letter-spacing:-.02em;line-height:1}
+nav{display:flex;gap:22px}
+button.link{all:unset;cursor:pointer;font-weight:600;font-size:16px;border-bottom:2px solid transparent}
+button.link:hover,button.link:focus-visible{border-color:currentColor}
+#board{position:absolute;inset:0;overflow:auto;cursor:grab;scrollbar-width:none}
+#board::-webkit-scrollbar{display:none}
+#board.drag{cursor:grabbing}
+#canvas{position:relative;width:2600px;height:1700px}
+.card{position:absolute;perspective:1200px;cursor:pointer;border:0;padding:0;background:none;font:inherit;color:inherit}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
+.card.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.face img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.back{transform:rotateY(180deg);background:var(--back);color:var(--backink);padding:22px;display:flex;flex-direction:column;justify-content:space-between;text-align:left}
+.back h2{margin:0 0 4px;font-size:22px;letter-spacing:-.01em}
+.back small{opacity:.7}
+.back p{margin:14px 0 0;font-size:14.5px;line-height:1.5}
+.card:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.panel{position:fixed;inset:0;z-index:20;background:var(--panel);display:none;padding:calc(90px + env(safe-area-inset-top,0px)) 24px 40px;overflow:auto}
+.panel.open{display:block}
+.panel .close{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));right:24px}
+.panel .wrap{max-width:640px}
+.panel h1{font-size:clamp(34px,6vw,72px);letter-spacing:-.03em;margin:0 0 24px;line-height:1}
+.panel p{font-size:18px;line-height:1.6;margin:0 0 16px}
+.panel ul{list-style:none;margin:0;padding:0}
+.panel li button{all:unset;cursor:pointer;display:flex;gap:18px;width:100%;padding:14px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-size:clamp(20px,3vw,30px);font-weight:600}
+.panel li button:hover,.panel li button:focus-visible{padding-left:10px}
+.panel li span{opacity:.5;font-weight:400;min-width:3.2em}
+.panel li button{transition:padding .2s}
+#viewer{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;align-items:center;padding:calc(64px + env(safe-area-inset-top,0px)) 20px calc(14px + env(safe-area-inset-bottom,0px))}
+#viewer.open{display:flex}
+#viewer .close{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));right:24px}
+#vcard{perspective:1600px;flex:1;min-height:0;width:min(1100px,100%);cursor:pointer}
+#vcard.flipped .inner{transform:rotateY(180deg)}
+#vcard .face img{object-fit:contain}
+#vcard .back{padding:clamp(20px,4vw,52px);overflow:auto;justify-content:flex-start}
+#vcard .back h2{font-size:clamp(26px,4vw,44px);letter-spacing:-.02em}
+.vtext small{white-space:pre-line;display:block;font-style:italic;font-size:13px;margin:0 0 18px;opacity:.75}
+.vtext{column-width:300px;column-gap:44px}
+.vtext h2,.vtext small{column-span:all}
+.vtext p{margin:0 0 14px;font-size:clamp(15px,1.6vw,18px);line-height:1.55}
+.vnav{display:flex;gap:22px;align-items:center;margin-top:12px;font-weight:600}
+.vnav .link{font-size:30px;line-height:1}
+.langsw{display:flex;gap:10px}.langsw button{opacity:.55}.langsw button[aria-pressed="true"]{opacity:1;border-color:currentColor}
+html[lang="en"] [data-lang="de"],html[lang="de"] [data-lang="en"]{display:none}
+@media (prefers-reduced-motion:reduce){.inner,.panel li button{transition:none}}
+.panel .wrap{max-width:760px}
+.panel .intro p{font-size:20px;line-height:1.65;margin:0 0 20px}
+.cv h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:56px 0 4px;padding-top:14px;border-top:1px solid currentColor}
+.cv-item{display:grid;grid-template-columns:190px 1fr;gap:6px 28px;padding:18px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.cv-date{font-size:14px;opacity:.7;line-height:1.5}
+.cv-item h3{margin:0;font-size:18px;line-height:1.3}
+.cv-org{font-style:italic;margin:3px 0 8px;font-size:15px;opacity:.85}
+.cv-item p.cv-desc{font-size:15px;line-height:1.55;margin:0}
+.cv-item ul{margin:6px 0 0;padding:0 0 0 18px;list-style:"\2013  "}
+.cv-item li{font-size:15px;line-height:1.55;margin:0 0 6px}
+@media (max-width:640px){.cv-item{grid-template-columns:1fr}}
+.name:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+</style>
+</head>
+<body>
+<header>
+  <button class="name" type="button" data-open="about">Sofia Mauri</button>
+  <nav>
+    <button class="link" data-open="index" data-i18n="index">Index</button>
+    <button class="link" data-open="about" data-i18n="about">Who I am</button>
+    <span class="langsw"><button class="link" data-l="en">EN</button><button class="link" data-l="de">DE</button></span>
+  </nav>
+</header>
+
+<main id="board"><div id="canvas"></div></main>
+
+<section class="panel" id="index" aria-label="Index"><button class="link close" data-close data-i18n="close">Close</button><div class="wrap"><h1 data-i18n="index">Index</h1><ul id="list"></ul></div></section>
+<section class="panel" id="about" aria-label="About"><button class="link close" data-close data-i18n="close">Close</button><div class="wrap"><h1 data-i18n="about">About</h1>
+<div data-lang="en"><div class="intro"><p>My practice lies conceptually somewhere in-between geography, socio-political urbanism and (radical) democracy activism, and spatially across Lombardy, Weimar, Basel, and Trentino-Südtirol. Currently I am working with community associations in Alpine areas to support them in the challenges of depopulation, ecological pressures and infrastructural gaps. I am interested in the liminal as a space for experimentation, in the subtle borders between care and control, and in the empowerment of all marginalised groups.</p><p>Hereby I present snippets of my work, research and passions, all informed by interdisciplinarity and curiosity.</p></div><div class="cv"><h2>Experience</h2><div class="cv-item"><div class="cv-date">07/2026 -</div><div><h3>Support to voluntary organisations in Alpine areas</h3><div class="cv-org">Federazione Trentina Pro Loco</div><ul><li>Promotion of community projects and leading participatory processes</li><li>Movement planning: co-decision-making processes, pathways towards environmental sustainability, experiential education, partnerships with local stakeholders</li><li>Consultancy for organisations</li><li>European project planning</li><li>Research</li></ul></div></div><h2>Education</h2><div class="cv-item"><div class="cv-date">10/2023 - 09/2025</div><div><h3>European Urban Studies (M.SC of Science)</h3><div class="cv-org">Bauhaus Universität Weimar (Germany) | Final grade: 1.1</div><p class="cv-desc">Interdisciplinary program combining Urban and regional planning | Political theory | Spatial governance | Qualitative research methods</p></div></div><div class="cv-item"><div class="cv-date">09/2020 - 04/2023</div><div><h3>Human sciences of the Environment, Territory and Landscape (B.SC of Science)</h3><div class="cv-org">University of Studies of Milan (Italy) | Final grade: 110 cum laude</div><p class="cv-desc">Human Geography | Physical Geography | Spatial analysis | Environmental systems</p></div></div><h2>PROJECTS</h2><div class="cv-item"><div class="cv-date">04/2024 - 08/2025 (5 months)</div><div><h3>Youth Participation &amp; Urban Governance (Master’s Thesis)</h3><div class="cv-org">Bauhaus University</div><ul><li>Designed and implemented independent research on youth participation in small and medium-sized urban contexts in Northern Italy, with  policy-relevant conclusions.</li><li>Conducted qualitative stakeholder interviews and analysed governance structures.</li><li>Evaluated relationships between local policy frameworks and regional future narratives.</li></ul></div></div><div class="cv-item"><div class="cv-date">09/2024 - 01/2025 (5 months)</div><div><h3>Hybrid Rural–Urban Identities (Research Project)</h3><div class="cv-org">Critical Urbanisms department, University of Basel</div><ul><li>Developed qualitative research on rural-urban narratives and territorial identities.</li><li>Analysed socio-political positioning of stakeholders in transformation contexts.</li></ul></div></div><div class="cv-item"><div class="cv-date">10/2024 - 01/2025 (4 months)</div><div><h3>Institutional Structures &amp; Asylum System (Critical Cartography Project)</h3><div class="cv-org">Critical Urbanisms department, University of Basel</div><ul><li>Investigated institutional and spatial structures within the Swiss asylum system.</li><li>Applied spatial analysis with focus on visual outputs.</li></ul></div></div><div class="cv-item"><div class="cv-date">04/2024 - 07/2024 (4 months)</div><div><h3>Democratic Resource Management and Ecological Politics (Research Project)</h3><div class="cv-org">University of Zadar</div><ul><li>Conducted stakeholder mapping and policy analysis.</li><li>Report on the relations between political resource management and the climate crisis.</li></ul></div></div><div class="cv-item"><div class="cv-date">07/2022 - 04/2023 (10 months)</div><div><h3>Remote Sensing and Mapping Research project on Karakoram Glacial Lakes</h3><div class="cv-org">CNR (Italy’s National Centre of Research)</div><ul><li>Acquired solid knowledge of QGIS and statistical research.</li></ul></div></div></div></div>
+<div data-lang="de"><div class="intro"><p>Meine Arbeit bewegt sich konzeptionell irgendwo zwischen Geografie, soziopolitischem Urbanismus und (radikalem) Demokratieaktivismus und erstreckt sich räumlich über die Lombardei, Weimar, Basel und Trentino-Südtirol. Derzeit arbeite ich mit Gemeindeverbänden in alpinen Gebieten zusammen, um sie bei den Herausforderungen durch Bevölkerungsrückgang, ökologischen Druck und infrastrukturelle Lücken zu unterstützen. Mein Interesse gilt dem Liminalen als Raum für Experimente, den subtilen Grenzen zwischen Fürsorge und Kontrolle sowie der Stärkung aller marginalisierten Gruppen.</p><p>Hier präsentiere ich Einblicke in meine Arbeit, meine Forschung und meine Leidenschaften, die alle von Interdisziplinarität und Neugier geprägt sind.</p></div><div class="cv"><h2>Berufserfahrung</h2><div class="cv-item"><div class="cv-date">07/2026 -</div><div><h3>Begleitung und Unterstützung von Freiwilligenverbänden in Alpenregionen</h3><div class="cv-org">Federazione Trentina Pro Loco</div><ul><li>Förderung von Gemeinschaftsprojekten und Unterstützung partizipativer Prozesse</li><li>Bewegungsplanung: Mitentscheidungsprozesse, Wege zur ökologischen Nachhaltigkeit, erfahrungsorientierte Bildung, Zusammenarbeit mit lokalen Behörden</li><li>Beratung von Vereinen</li><li>Europäische Projektplanung</li><li>Forschung</li></ul></div></div><h2>Ausbildung</h2><div class="cv-item"><div class="cv-date">10/2023 - 09/2025</div><div><h3>European Urban Studies (M.SC of Science)</h3><div class="cv-org">Bauhaus Universität Weimar (Deutschland) | Endnote: 1.1</div><p class="cv-desc">Interdisziplinäres Programm mit Schwerpunkt Stadt- und Regionalplanung | Politische Theorie | Raumbezogene Governance | Qualitative Forschungsmethoden</p></div></div><div class="cv-item"><div class="cv-date">09/2020 - 04/2023</div><div><h3>Menschenwissenschaften der Umwelt und der Landschaft (B.SC of Science)</h3><div class="cv-org">Universität Mailand (Italien) | Endnote: 110 cum laude</div><p class="cv-desc">Humangeographie | Physische Geographie | Räumliche Analyse | Umweltsysteme</p></div></div><h2>PROJEKTE</h2><div class="cv-item"><div class="cv-date">04/2024 - 08/2025 (5 Monate)</div><div><h3>Jugendpartizipation &amp; Urbane Governance (Masterarbeit)</h3><div class="cv-org">Bauhaus-Universität Weimar</div><ul><li>Konzeption und Durchführung eigenständiger Forschung zur Jugendpartizipation in kleinen und mittelgroßen Städten Norditaliens mit politikrelevanten Schlussfolgerungen.</li><li>Durchführung qualitativer Stakeholder-Interviews und Analyse von Governance-Strukturen.</li><li>Bewertung der Beziehungen zw. lokalen politischen Rahmenbedingungen und Zukunftsnarrativen.</li></ul></div></div><div class="cv-item"><div class="cv-date">09/2024 - 01/2025 (5 Monate)</div><div><h3>Hybrid Rural–Urban Identities (Forschungsprojekt)</h3><div class="cv-org">Fachbereich Kritischer Urbanismus, Universität Basel</div><ul><li>Durchführung qualitativer Forschung zu ländlich-städtischen Narrativen und territorialen Identitäten.</li><li>Analyse der sozio-politischen Positionierung von Stakeholdern in Transformationskontexten.</li></ul></div></div><div class="cv-item"><div class="cv-date">10/2024 - 01/2025 (4 Monate)</div><div><h3>Institutionelle Strukturen &amp; Asylsystem (Projekt Kritische Kartographie)</h3><div class="cv-org">Fachbereich Kritischer Urbanismus, Universität Basel</div><ul><li>Untersuchung institutioneller und räumlicher Strukturen im Schweizer Asylsystem.</li><li>Anwendung räumlicher Analysen mit Fokus auf visuelle Darstellungen.</li></ul></div></div><div class="cv-item"><div class="cv-date">04/2024 - 07/2024 (4 Monate)</div><div><h3>Demokratisches Ressourcenmanagement und ökologische Politik (Forschungsprojekt)</h3><div class="cv-org">Universität Zadar</div><ul><li>Durchführung von Stakeholder-Mapping und Policy-Analyse.</li><li>Bericht über die Zusammenhänge zwischen politischem Ressourcenmanagement und der Klimakrise.</li></ul></div></div><div class="cv-item"><div class="cv-date">07/2022 - 04/2023 (10 Monate)</div><div><h3>Fernerkundungs- und Kartierungsprojekt zu Gletscherseen im Karakorum</h3><div class="cv-org">CNR (Nationales Forschungszentrum Italiens)</div><ul><li>Fundierte Kenntnisse in QGIS und statistischer Forschung erworben.</li></ul></div></div></div></div>
+</div></section>
+  
+
+<div id="viewer" role="dialog" aria-label="Project"><button class="link close" id="vclose" data-i18n="close">Close</button><div id="vcard"><div class="inner"><div class="face"><img id="vimg" alt=""></div><div class="face back"><div class="vtext"><h2 id="vt"></h2><small id="vy"></small><div id="vp"></div></div></div></div></div><div class="vnav"><button class="link" id="prev" aria-label="Previous project">←</button><span id="vc"></span><button class="link" id="next" aria-label="Next project">→</button></div></div>
+
+<script>onerror=(m,s,l)=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b00020;color:#fff;padding:10px 16px;font:14px monospace';d.textContent='Error in your file, line '+l+': '+m+' (check your last edit near that line)';document.body.appendChild(d)}</script>
+<script>
+/* ---- EDIT HERE: your projects ----
+   meta: the small italic line on the text side (year, category, place), e.g. meta:{en:`2025, Housing, Zurich`,de:`2025, Wohnbau, Zürich"}
+   LANGUAGES: title and text can be one plain string (same in both languages)
+   or two versions: title:{en:"...",de:"...`}  text:{en:`...`,de:`...`}
+   img: path or URL to your picture (leave "" to show a placeholder)
+   x, y: position on the canvas in px; w, h: size in px */
+const projects=[
+ {title:{en:"Horizon",de:"Horizon"},year:"2026",meta:{en:`Altipiani Cimbri (Italy)
+Projectmanagement
+Independent work, under supervision of senior co-worker`,de:`Altipiani Cimbri (Italien)
+Projektmanagement
+Selbststaendiges Arbeiten unter Anleitung von erfahrenen Mitarbeitern`}, text:{en:`Curated the application of Federazione Trentina Pro Loco (FTPL) to the EU call for proposals ‘Culture, Creativity and an Inclusive Society 2026 (HORIZON-CL2-2026 01)’:
+_ Context analysis, literature review and conceptual framework; 
+_ Design and drafting of the proposal;
+_ Networking with local stakeholders;  
+_ Implementation plan: measures, monitoring indicators, budget, Gantt chart. 
+
+Impact: first experience of FTPL with EU planning and a project-based approach; 
+new local and international partnerships; 
+enhanced influence through greater recognition at local and supra-regional levels;
+if approved, boost to youth participation in depopulating area;
+if approved, support to local entrepreneurship for developing alternative models of tourism.
+
+The project will work on co-designing and experimenting alternative forms of tourism with and for local communities. Empathy-driven methods will be employed to ground local tourism entrepreneurship in the community’s life and in the goal of its social, cultural and environmental wellbeing. 
+
+Among the actions: Workshop series on economic, administrative and organisational tools for community-based enterprises; hackathon & pitch with local youth for empathic tourism proposals; future labs; testing of empathy tourism prototypes; cultural residency.
+
+The results of the application will arrive in May 2027.`,de:`Betreuung des Antrags der Federazione Trentina Pro Loco (FTPL) im Rahmen der EU Ausschreibung „Kultur, Kreativität und eine inklusive Gesellschaft 2026 (HORIZON-CL2-2026 01)“:
+_ Kontextanalyse, Literaturrecherche und konzeptioneller Rahmen; 
+_ Konzeption und Ausarbeitung des Antrags;
+_ Vernetzung mit lokalen Akteuren;  
+_ Umsetzungsplan: Maßnahmen, Überwachungsindikatoren, Budget, Gantt-Diagramm.  
+
+Auswirkungen: erste Erfahrungen von FTPL mit der EU-Planung und einem projektbasierten Ansatz; 
+neue lokale und internationale Partnerschaften; 
+verstärkter Einfluss durch größere Anerkennung auf lokaler und überregionaler Ebene;
+Im Falle einer Genehmigung: verstärkte Beteiligung der Jugend;
+Im Falle einer Genehmigung: Unterstützung des lokalen Unternehmertums bei der Entwicklung alternativer Tourismusmodelle.
+
+Im Rahmen des Projekts sollen gemeinsam mit und für lokale Gemeinschaften alternative Formen des Tourismus entwickelt und erprobt werden. Dabei kommen empathiebasierte Methoden zum Einsatz, um das lokale Tourismusunternehmertum im Leben der Gemeinschaft und im Ziel ihres sozialen, kulturellen und ökologischen Wohlergehens zu verankern. 
+
+Zu den Maßnahmen gehören: eine Workshop-Reihe zu wirtschaftlichen, administrativen und organisatorischen Instrumenten für gemeindebasierte Unternehmen; ein Hackathon und ein Pitch mit Jugendlichen aus der Region für Vorschläge zum empathischen Tourismus; Zukunftslabore; das Testen von Prototypen für den empathischen Tourismus; ein Kulturaufenthalt.
+
+Die Ergebnisse des Antrags werden im Mai 2027 vorliegen.`},img:"images/Horizon1.jpg", x:210, y:230, w:450, h:360},
+  {title:{en:"A manifesto to stay",de:"Ein Manifest zum Bleiben"},year:"2026",meta:{en:`Nosellari-Oltresommo (Italy)
+Organisation and moderation of a cultural event 
+Project manager within FTPL, in collaboration with partners`,de:`Nosellari-Oltresommo (Italien)
+Organisation und Moderation einer Kulturveranstaltung 
+Projektleiter bei FTPL in Zusammenarbeit mit Partnern`}, text:{en:`‘Restanza’ combines the italian words ‘restare’ and ‘resistere’ - to stay and to resist - and is a grassroot concept guiding activism all over the high lands of the Peninsula. Together with the association ‘Pro Loco Nosellari-Oltresommo APS’ and the Ca’ Foscari University of Venice, I conceptualised and realised a 2-day cultural event to imagine with the community of Nosellari-Oltresommo, a village fighting against depopulation, a local manifesto for staying/resisting/playing with alternatives.
+
+We gathered change-makers from all-over Italy to discuss with inhabitants the strategies for a renewed relationship with their land and its future. We did so through a round table debate on the open questions and challenges of inhabiting mountain areas, and through  participatory tables guiding inhabitants in defining their own plan for achieving their desired present-futures, from repopulation to a different relation to wilderness, to circular economies.
+
+The relational aspect was a fundamental part and goal of the event, which we cultivated through pockets of conviviality around shared food and storytelling of the landscape that gave life to it.
+
+Impact: diffused/de-urbanised cultural offer; active citizenship; initiated a wider participatory process addressing depopulation, lack of services, and intergenerational gap.`,de:`"Restanza" ist eine Zusammensetzung aus den italienischen Wörtern "restare" und "resistere" – bleiben und widerstehen – und stellt ein Basis-Konzept dar, das den Aktivismus in den Bergregionen der Halbinsel prägt. Gemeinsam mit dem Verein Pro Loco Nosellari-Oltresommo APS und der Universität Ca’ Foscari in Venedig habe ich eine zweitägige Kulturveranstaltung konzipiert und umgesetzt, um gemeinsam mit der Gemeinde Nosellari-Oltresommo – einem Dorf, das gegen die Entvölkerung kämpft – ein lokales Manifest für das Bleiben, das Widerstehen und das Experimentieren mit Alternativen zu entwerfen.
+
+Wir haben Akteure des Wandels aus ganz Italien zusammengebracht, um gemeinsam mit den Einheimischen Strategien für eine neue Beziehung zu ihrem Land und dessen Zukunft zu erörtern. Dies geschah im Rahmen einer Podiumsdiskussion über die offenen Fragen und Herausforderungen des Lebens in Bergregionen sowie durch partizipative Arbeitsgruppen, in denen die Einwohner dabei unterstützt wurden, ihren eigenen Plan zur Verwirklichung ihrer gewünschten Gegenwart und Zukunft zu entwickeln – von der Wiederbevölkerung über eine neue Beziehung zur Wildnis bis hin zur Kreislaufwirtschaft.
+
+Der zwischenmenschliche Aspekt war ein wesentlicher Bestandteil und ein Ziel der Veranstaltung, den wir durch gesellige Momente beim gemeinsamen Essen und durch Geschichten über die Landschaft, die ihr Leben einhauchte, gepflegt haben.
+
+Wirkung: dezentrales/dezentralisiertes Kulturangebot; aktives bürgerschaftliches Engagement; Anstoß zu einem breiter angelegten partizipativen Prozess, der sich mit Entvölkerung, mangelnder Infrastruktur und der Kluft zwischen den Generationen befasst.`},img:"images/restanza.jpg", x:760, y:160, w:450, h:312},
+ {title:{en:"Strategic and operational plan",de:"Strategischer und operativer Plan"},year:"2026",meta:{en:`Federazione Trentina Pro Loco
+Strategic planning`,de:`Federazione Trentina Pro Loco
+Strategische Planung`}, text:{en:`Flanked the team coordinator of Federazione Trentina Pro Loco in the writing of the strategic plan 2027-2030 for the company, and in its translation into an operational plan. The team of FTPL was facing a great transition in its internal organization, mission and methods, so we worked not only on the goals, but also on the relationships and processes within the company, using a PDCA cycle method. We worked on increasing communication, efficiency of workflows, and in a partial rebranding of the company.
+
+Part of this process was also the development of a comprehensive dataset and workflow that would work as CRM and co-working platform for improved collaboration.`,de:`Wir haben den Teamkoordinator der Federazione Trentina Pro Loco bei der Ausarbeitung des Strategieplans 2027–2030 für das Unternehmen sowie bei dessen Umsetzung in einen operativen Plan unterstützt. Das Team stand vor einem großen Wandel in Bezug auf seine interne Organisation, seinen Auftrag und seine Arbeitsweisen, weshalb wir uns nicht nur mit den Zielen, sondern auch mit den Beziehungen und Prozessen innerhalb des Unternehmens befasst haben, unter Anwendung der PDCA-Zyklus-Methode. Wir arbeiteten daran, die Kommunikation und die Effizienz der Arbeitsabläufe zu verbessern sowie ein teilweises Rebranding des Unternehmens durchzuführen.
+
+Teil dieses Prozesses war auch die Entwicklung eines umfassenden Datensatzes und eines Workflows, der als CRM- und Coworking-Plattform für eine verbesserte Zusammenarbeit dienen sollte.`},img:"images/strategic.jpg",x:1260,y:240,w:400,h:250},
+ {title:{en:"Territorial pact for co-decision processes on tourism",de:"Territorialer Pakt für Mitentscheidungsprozesse im Tourismusbereich"},year:"2026",meta:{en:`Trento and its hills
+Participation and cooperation
+Project manager within FTPL, with supervision of senior colleague`,de:`Trient und seine Hügel
+Beteiligung und Zusammenarbeit
+Projektleiter bei FTPL unter der Aufsicht eines erfahrenen Kollegen`}, text:{en:`Developed a project launching the first collaboration of FTPL with one of the key stakeholders of the area, the body designated by regional law to oversee the development of local tourist destinations. I sided my coworker in the negotiation, and led the realisation of a co-decision process to map local associations’ needs and co-plan interventions that would transition current touristic models to more relational, slow and community-oriented ones. I co-developed the participatory exercises; redacted the graphic and communication material; connected with stakeholders; co-moderated the participatory tables; translated the resulting data in action plan defining strategic interventions. Finally, I developed and co-wrote a report for dissemination, uniting research and action proposals.
+
+This project was highly strategic and relevant for the company, as in Trentino there is an ongoing transition from traditional tourism models to a wider reflection on how they interlace with communities and heritages, and this allowed to position ourselves in this movement, and taking a guiding role.`,de:`Ich entwickelte ein Projekt zur Einleitung der ersten Zusammenarbeit von FTPL mit einem der wichtigsten Akteure der Region, der durch regionales Recht benannten Stelle zur Überwachung der Entwicklung lokaler Tourismusdestinationen. Ich unterstützte meinen Kollegen bei den Verhandlungen und leitete die Umsetzung eines Mitentscheidungsprozesses, um die Bedürfnisse lokaler Vereine zu erfassen und gemeinsam Maßnahmen zu planen, die einen Übergang von den derzeitigen Tourismusmodellen hin zu beziehungsorientierteren, „langsamen“ und gemeinschaftsorientierten Modellen ermöglichen sollten. Ich war an der Entwicklung der partizipativen Übungen beteiligt, erstellte das Grafik- und Kommunikationsmaterial, knüpfte Kontakte zu den Akteuren, moderierte gemeinsam die partizipativen Arbeitsgruppen und setzte die gewonnenen Erkenntnisse in einen Aktionsplan um, der strategische Maßnahmen definierte. Schließlich erarbeitete und verfasste ich gemeinsam mit anderen einen Bericht zur Verbreitung der Ergebnisse, der Forschungsergebnisse und Handlungsvorschläge vereinte.
+
+Dieses Projekt war für das Unternehmen von hoher strategischer Bedeutung und Relevanz, da im Trentino derzeit ein Wandel von traditionellen Tourismusmodellen hin zu einer umfassenderen Auseinandersetzung mit deren Verflechtung mit Gemeinschaften und Kulturerbe stattfindet; dies ermöglichte es uns, uns in dieser Bewegung zu positionieren und eine führende Rolle zu übernehmen.`},img:"images/apt.jpg",x:710,y:524,w:324,h:480,c:["#2f3b52","#9aa7c0"]},
+ {title:{en:"It takes a...to raise a child",de:"Ein ganzes Dorf, um ein Kind großzuziehen"},year:"2026",meta:{en:`Trentino
+Educational Communities
+Project manager and Team-work`,de:`Trentino
+Bildungsgemeinschaften
+Projektleiter und Teamarbeit`},text:{en:`Curated the development of a regional network enacting ‘educational communities’, which are groups of individuals, institutions and companies creating caring environments that support learning and cultural offer across all ages. I am currently working on expanding this net, and on developing projects of experiential learning through natural ecosystems as well as for youth empowerment and intergenerational relations within the associations we support in FTPL. This process is involving me in alternative pedagogic approaches and in good practices taking shape in several mountain areas of Italy. 
+
+I am also the tutor of FTPL's trainee doing the National Civil Service with us, with the responsibility of shaping her path of growth with us, and supporting her through it.`,de:`Ich habe den Aufbau eines regionalen Netzwerks kuratiert, das „Bildungsgemeinschaften“ ins Leben ruft – Gruppen aus Einzelpersonen, Institutionen und Unternehmen, die ein fürsorgliches Umfeld schaffen, das das Lernen und das kulturelle Angebot für alle Altersgruppen fördert. Derzeit arbeite ich daran, dieses Netzwerk zu erweitern und Projekte zum erfahrungsorientierten Lernen in natürlichen Ökosystemen sowie zur Stärkung der Jugend und zur Förderung generationsübergreifender Beziehungen innerhalb der Vereine zu entwickeln, die wir bei FTPL unterstützen. Dieser Prozess bringt mich mit alternativen pädagogischen Ansätzen und bewährten Praktiken in Kontakt, die in verschiedenen Bergregionen Italiens Gestalt annehmen.
+
+Außerdem bin ich Betreuerin der FTPL-Praktikantin, die bei uns ihren Zivildienst absolviert, und habe die Aufgabe, ihren Entwicklungsweg bei uns zu gestalten und sie dabei zu unterstützen.`},img:"images/edu.jpg",x:1100,y:560,w:400,h:300,c:["#c7a23a","#efe0ad"]},
+ {title:{en:"The ecology within events",de:"Die Ökologie bei Ereignissen"},year:"2026",meta:{en:`Trentino
+Environmental Sustainability
+Project member`,de:`Trentino
+Ökologische Nachhaltigkeit
+Projektmitglied`},text:{en:`Curated “Ri-Party”, a series of training sessions and tool-kits supporting associations in the adoption of environmentally sustainable practices in their events, done in collaboration with the Province of Trento. While the official focus is on waste disposal, we decided to inscribe the project in a bigger framework, bringing awareness to other dimensions of environmental sustainability and planning a more long-term strategy.
+
+The project is still in the planning phase, but we aim at creating a platform that shares the good practices of our associations; at creating a work-group with volunteers that want to widen discussions on ecology, especially in Alpine ecosystems that are increasingly revealing their fragility in the light of the climate crisis; and at developing a monitoring system tracking environmental sustainability in the organisations.`,de:`Wir haben in Zusammenarbeit mit der Provinz Trient die "Ri-Party" organisiert, eine Reihe von Schulungen und Leitfäden, die Vereine dabei unterstützen, bei ihren Veranstaltungen umweltverträgliche Praktiken umzusetzen. Obwohl der offizielle Schwerpunkt auf der Abfallentsorgung liegt, haben wir beschlossen, das Projekt in einen größeren Rahmen einzubetten, um das Bewusstsein für andere Aspekte der ökologischen Nachhaltigkeit zu schärfen und eine langfristigere Strategie zu entwickeln.
+
+Das Projekt befindet sich noch in der Planungsphase, doch wir streben die Schaffung einer Plattform an, auf der die bewährten Praktiken unserer Vereine ausgetauscht werden; die Bildung einer Arbeitsgruppe mit Freiwilligen, die die Diskussionen über Ökologie ausweiten möchten, insbesondere in alpinen Ökosystemen, deren Fragilität angesichts der Klimakrise immer deutlicher zutage tritt; sowie die Entwicklung eines Überwachungssystems zur Erfassung der ökologischen Nachhaltigkeit in den Organisationen.`},img:"images/ripa.jpg",x:1060,y:900,w:300,h:400,c:["#7b4f70","#d7bfd2"]},
+  {title:{en:"Care, control and youth participation",de:"Betreuung, Kontrolle und Beteiligung von Jugendlichen"},year:"2025",meta:{en:`Province of Como (Northern Italy)
+Independent Research Project (Master's Thesis)`,de:`Provinz Como (Norditalien)
+Eigenständiges Forschungsprojekt (Masterarbeit)`},text:{en:`My Master’s thesis unfolded from a time of emergency, as the youth association of the area where I was born and raised was risking eviction. Born in an abandoned and stigmatised train station building, Lo Snodo was the only third space dedicated to young people across 28 municipalities. A place to gather and experiment, but also a force that led to the first youth policy of the area, and later on to the rising of many more local youth groups.
+
+From the following quote of Tronto (2015 - revised by Saltiel, 2022, p.206) 
+
+— “A truly equal, [and inclusive] society gives people equal chances to be well cared
+for, and to engage in caring relationships.”  —
+
+I started reflecting on the interplay between care and control: How can care become an instrument of control? How can control be disguised within care? Who holds the power in a care relation? Who gets to give and receive care? Whose care practices get to be seen and valued?
+
+Guided by feminist, activist and Urban Geographical Care research, I adopted an ethnographic approach and in-depth, qualitative interviews to investigate how practices of care among youth (associations) diverge from, interact with, or challenge those envisioned for them by adults, with the goal of highlighting the overlooked role of youth as community caretakers and of revealing the subtle forms of control operated by adults through their apparent caring.`,de:`Meine Masterarbeit entstand in einer Krisensituation, als dem Jugendverein meiner Heimatregion die Räumung drohte. „Lo Snodo“ – entstanden in einem verlassenen und stigmatisierten Bahnhofsgebäude – war der einzige „Dritte Raum“ für Jugendliche in 28 Gemeinden. Ein Ort des Zusammenkommens und Experimentierens, aber auch eine treibende Kraft, die zur ersten Jugendpolitik der Region und später zur Entstehung vieler weiterer lokaler Jugendgruppen führte.
+
+Aus dem folgenden Zitat von Tronto (2015 – überarbeitet von Saltiel, 2022, S. 206)
+
+— "Eine wahrhaft gleichberechtigte [und inklusive] Gesellschaft bietet den Menschen gleiche Chancen, gut versorgt zu werden
+und sich in fürsorglichen Beziehungen zu engagieren."  —
+
+Ich begann, über das Wechselspiel zwischen Fürsorge und Kontrolle nachzudenken: Wie kann Fürsorge zu einem Instrument der Kontrolle werden? Wie kann Kontrolle innerhalb der Fürsorge getarnt werden? Wer hat die Macht in einer Fürsorgebeziehung? Wer darf Fürsorge geben und empfangen? Wessen Fürsorgepraktiken werden wahrgenommen und wertgeschätzt?
+
+Ausgehend von feministischen, aktivistischen und forschungsbezogenen Ansätzen der „Urban Geographical Care“ habe ich einen ethnografischen Ansatz sowie ausführliche, qualitative Interviews genutzt, um zu untersuchen, inwiefern sich die Praktiken der Fürsorge unter Jugendlichen (in Vereinen) von den von Erwachsenen für sie vorgesehenen unterscheiden, mit diesen interagieren oder diese in Frage stellen. Ziel war es dabei, die oft übersehene Rolle der Jugendlichen als Fürsorger in der Gemeinschaft hervorzuheben und die subtilen Formen der Kontrolle aufzudecken, die Erwachsene durch ihre scheinbar fürsorglichen Handlungen ausüben.`},img:"images/tesi.jpg",x:360,y:615,w:331.2,h:270,c:["#3f7f86","#b6dadd"]},
+  {title:{en:"The urban-rural divide in Freiburg's political landscape",de:"Die Kluft zwischen Stadt und Land in der politischen Landschaft Freiburgs"},year:"2025",meta:{en:`Freiburg im Breisgau
+Independent Research Project`,de:`Freiburg im Breisgau
+Eigenständiges Forschungsprojekt`},text:{en:`Agriculture, for long excluded from urban responsibilities, has increasingly entered cities’ governance agendas, as a response to the worsening of the climate crisis, food insecurity and farmers’ upheavals. In academic discourse, scholars are progressively challenging assumptions of a division between “rural” and “urban” contexts, conversely focusing on their intertwinements and similarities. In this context, my research investigated farmers’ hybrid political identities, asking how they configure themselves as active political actors in the “urban” sphere of Freiburg im Breisgau (Germany) through their (trans)local practices and ideals.`,de:`Die Landwirtschaft, die lange Zeit aus den Zuständigkeiten der Städte ausgeschlossen war, rückt zunehmend auf die politische Agenda der Städte – als Reaktion auf die Verschärfung der Klimakrise, die Ernährungsunsicherheit und
+die Unruhen unter Landwirten. Im wissenschaftlichen Diskurs hinterfragen Forscher*innen zunehmend die Annahme einer Trennung zwischen „ländlichen“ und „städtischen“ Kontexten und konzentrieren sich stattdessen auf deren Verflechtungen und Ähnlichkeiten. Vor diesem Hintergrund untersuchte meine Forschung die hybriden politischen Identitäten von Landwirten und ging der Frage nach, wie sie sich durch ihre (trans)lokalen Praktiken und Ideale als aktive politische Akteure im „städtischen“ Raum von Freiburg im Breisgau (Deutschland) positionieren.`},img:"images/frib.jpg",x:1550,y:720,w:400,h:300,c:["#a8473e","#ecc3bd"]},
+  {title:{en:"Clearing Muddy Waters",de:"Clearing Muddy Waters"},year:"2024",meta:{en:`Zagreb
+Group Research Project`,de:`Zagreb
+Gruppenforschungsprojekt`},text:{en:`This research was conducted during a university seminar on the topic of municipalism in Zagreb, that through protests and bottom-up organising transitioned from a highly contested neoliberalist local government to that of Zagreb je NAŠ! (ZjN), a green-left movement party aiming to make
+Zagreb “responsible and efficient, participative, green and developed, as well as fair and
+affordable” (Zagreb je NAŠ!, 2021).
+
+ZjN dedicated a significant part of its program to the ecological transition of the city of Zagreb, and ecological ambitions intertwined with the movement’s ideals of social justice, bottom-up democracy and the right to the city, which had also been fundamental to early mobilisations and political claims (Dolenec et al., 2017). 
+
+In this context, water emerged as a lens through which to observe the wider implications of environmental conditions and the climate crisis with regards to democratic politics and social justice. We thus set out to answer the following research question:
+
+What are the perspectives of professionals on the climate crisis and democratic decision-making in the field of water management? How do they perceive their own role in this?`,de:`Diese Untersuchung wurde im Rahmen eines Universitätsseminars zum Thema Kommunalismus in Zagreb durchgeführt, bei dem durch Proteste und basisdemokratische Organisation der Übergang von einer stark umstrittenen neoliberalen Stadtverwaltung zu der von „Zagreb je NAŠ!“ (ZjN) – einer grün-linken Bewegungspartei, deren Ziel es ist,
+Zagreb „verantwortungsbewusst und effizient, partizipativ, grün und entwickelt sowie fair und
+bezahlbar“ zu gestalten (Zagreb je NAŠ!, 2021).
+
+ZjN widmete einen wesentlichen Teil ihres Programms dem ökologischen Wandel der Stadt Zagreb, wobei ökologische Ambitionen mit den Idealen der Bewegung – sozialer Gerechtigkeit, Basisdemokratie und dem Recht auf die Stadt – verflochten waren, die auch für die frühen Mobilisierungen und politischen Forderungen von grundlegender Bedeutung gewesen waren (Dolenec et al., 2017).
+
+In diesem Zusammenhang kristallisierte sich das Thema Wasser als Blickwinkel heraus, durch den sich die weitreichenden Auswirkungen der Umweltbedingungen und der Klimakrise auf die demokratische Politik und die soziale Gerechtigkeit betrachten ließen. Wir machten uns daher daran, die folgende Forschungsfrage zu beantworten:
+
+Welche Perspektiven haben Fachleute auf die Klimakrise und die demokratische Entscheidungsfindung im Bereich der Wasserwirtschaft? Wie sehen sie ihre eigene Rolle dabei?`},img:"images/zagr.jpg",x:200,y:920,w:400,h:300,c:["#566b2f","#cfdaae"]}
+];
+
+const ui={en:{index:"Index",about:"About",close:"Close",hint:"click the picture to turn it",prev:"Previous project",next:"Next project"},de:{index:"Index",about:"Über mich",close:"Schließen",hint:"Bild anklicken zum Umdrehen",prev:"Vorheriges Projekt",next:"Nächstes Projekt"}};
+let lang="en";
+try{lang=localStorage.getItem('lang')||((navigator.language||'').toLowerCase().startsWith('de')?'de':'en')}catch(e){}
+const t=v=>v&&typeof v==='object'?(v[lang]||v.en||''):(v||'');
+const canvas=document.getElementById('canvas'),board=document.getElementById('board'),list=document.getElementById('list');
+const ph=c=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/></svg>`);
+
+projects.forEach((p,i)=>{
+  const el=document.createElement('button');
+  el.className='card';el.id='p'+i;el.type='button';
+  el.setAttribute('aria-label',p.title+' – open');el.dataset.i=i;
+  Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
+  el.innerHTML=`<div class="inner"><div class="face"><img alt="${p.title}" src="${p.img||ph(p.c)}"></div><div class="face back"><div><h2>${p.title}</h2><small>${p.year}</small><p>${p.text}</p></div><small>Click to turn back</small></div></div>`;
+  canvas.appendChild(el);
+  const li=document.createElement('li');
+  li.innerHTML=`<button type="button" data-go="${i}"><span>${p.year}</span>${p.title}</button>`;
+  list.appendChild(li);
+});
+
+/* drag to pan (touch uses native scrolling) */
+let down=false,moved=0,sx,sy,sl,st;
+board.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=0;sx=e.clientX;sy=e.clientY;sl=board.scrollLeft;st=board.scrollTop;board.classList.add('drag')});
+addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));board.scrollLeft=sl-dx;board.scrollTop=st-dy});
+addEventListener('pointerup',()=>{down=false;board.classList.remove('drag')});
+
+/* flip on click (ignored after a drag) */
+canvas.addEventListener('click',e=>{
+  if(moved>6){moved=0;return}
+  const c=e.target.closest('.card');if(c)show(+c.dataset.i);
+});
+
+/* panels */
+const open=id=>{document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'));document.getElementById(id).classList.add('open')};
+const closeAll=()=>document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'));
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
+/* project viewer: click image to enlarge, click again to turn to the text */
+let cur=0;
+function show(i){
+  cur=(i+projects.length)%projects.length;const p=projects[cur];
+  vcard.classList.remove('flipped');
+  vimg.src=p.img||ph(p.c);vimg.alt=t(p.title);
+  vt.textContent=t(p.title);vy.textContent=t(p.meta)||p.year;
+  vp.innerHTML=String(t(p.text)).trim().split(/\n\s*\n/).map(s=>'<p>'+s+'</p>').join('');
+  vc.textContent=(cur+1)+' / '+projects.length+'  ('+ui[lang].hint+')';
+  viewer.classList.add('open');
+}
+vcard.onclick=()=>vcard.classList.toggle('flipped');
+next.onclick=()=>show(cur+1);prev.onclick=()=>show(cur-1);
+vclose.onclick=()=>viewer.classList.remove('open');
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeAll();viewer.classList.remove('open')}
+  if(viewer.classList.contains('open')){if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)}
+});
+list.addEventListener('click',e=>{
+  const b=e.target.closest('[data-go]');if(!b)return;
+  closeAll();show(+b.dataset.go);
+});
+
+/* language switch */
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(n=>n.textContent=ui[lang][n.dataset.i18n]);
+  document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  projects.forEach((p,i)=>{const T=t(p.title),c=document.getElementById('p'+i);c.setAttribute('aria-label',T);c.querySelector('img').alt=T;list.children[i].firstChild.innerHTML='<span>'+p.year+'</span>'+T});
+  prev.setAttribute('aria-label',ui[lang].prev);next.setAttribute('aria-label',ui[lang].next);
+  if(viewer.classList.contains('open')){const f=vcard.classList.contains('flipped');show(cur);if(f)vcard.classList.add('flipped')}
+}
+document.querySelectorAll('.langsw button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){}applyLang()});
+applyLang();
+
+/* start roughly centred */
+board.scrollLeft=(2600-innerWidth)/2-300;board.scrollTop=150;
+</script>
+</body>
+</html>
